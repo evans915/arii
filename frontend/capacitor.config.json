@@ -1,0 +1,19 @@
+{
+  "appId": "app.arii",
+  "appName": "arii",
+  "webDir": "dist",
+  "backgroundColor": "#0b0c10",
+  "loggingBehavior": "none",
+  "android": {
+    "path": "../android"
+  },
+  "ios": {
+    "path": "../ios"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

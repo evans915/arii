@@ -1,0 +1,122 @@
+# Use GOARCH, not ARCH. wails3 replaces ARCH.
+version: '3'
+
+includes:
+  common: ./build/Taskfile.yml
+
+vars:
+  APP_NAME: arii
+  BIN_DIR: build/bin
+  # Options have to come first, or wails3 adds them too late.
+  DEV: '{{.DEV | default "false"}}'
+  VERSION: '{{.VERSION | default "0.1.0"}}'
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+  GOOS: '{{.GOOS | default OS}}'
+  OUT_NAME: '{{if eq .DEV "true"}}{{.APP_NAME}}-dev{{else}}{{.APP_NAME}}{{end}}'
+  GO_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false -gcflags=all="-l"{{else}}-tags production -trimpath -buildvcs=false{{end}}'
+  LD_FLAGS: '-X main.version={{.VERSION}}{{if ne .DEV "true"}} -w -s{{end}}'
+
+tasks:
+  build:
+    summary: Builds the app for this OS (or GOOS=...)
+    cmds:
+      - task: '{{.GOOS}}:build'
+
+  package:
+    summary: Builds the Windows installer or the macOS .app (Linux uses scripts/package-linux.sh)
+    cmds:
+      - task: '{{.GOOS}}:package'
+
+  run:
+    summary: Runs the dev build (used by `wails3 dev`)
+    cmds:
+      - '{{.BIN_DIR}}/{{.APP_NAME}}-dev{{exeExt}}'
+
+  dev:
+    summary: Live-reload development
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  bindings:
+    summary: Regenerates frontend/bindings from the Go code
+    cmds:
+      - task: common:bindings
+
+  windows:build:
+    deps: [common:frontend]
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+      OUTPUT: '{{.OUTPUT | default (printf "%s/%s.exe" .BIN_DIR .OUT_NAME)}}'
+      SYSO: 'wails_windows_{{.ARCH}}.syso'
+    env:
+      GOOS: windows
+      GOARCH: '{{.ARCH}}'
+      CGO_ENABLED: '0'
+    cmds:
+      - wails3 generate syso -arch {{.ARCH}} -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out {{.SYSO}}
+      - defer: node -e "require('fs').rmSync('{{.SYSO}}', {force:true})"
+      - go build {{.GO_FLAGS}} -ldflags "{{.LD_FLAGS}}{{if ne .DEV "true"}} -H windowsgui{{end}}" -o "{{.OUTPUT}}" .
+
+  windows:package:
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+      EXE: '{{.APP_NAME}}-{{.ARCH}}.exe'
+      NUMERIC_VERSION: '{{index (splitList "-" .VERSION) 0}}'
+    cmds:
+      - task: windows:build
+        vars: { ARCH: '{{.ARCH}}', OUTPUT: '{{.BIN_DIR}}/{{.EXE}}' }
+      - wails3 generate webview2bootstrapper -dir "{{.ROOT_DIR}}/build/windows/installer"
+      # NSIS needs the backslashes.
+      - makensis -INPUTCHARSET UTF8 "-DINFO_PRODUCTVERSION={{.NUMERIC_VERSION}}" "-DARG_WAILS_{{.ARCH | upper}}_BINARY=..\..\bin\{{.EXE}}" build/windows/installer/project.nsi
+
+  darwin:build:
+    deps: [common:frontend]
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+      OUTPUT: '{{.OUTPUT | default (printf "%s/%s" .BIN_DIR .OUT_NAME)}}'
+    env:
+      GOOS: darwin
+      GOARCH: '{{.ARCH}}'
+      CGO_ENABLED: '1'
+      CGO_CFLAGS: -mmacosx-version-min=12.0
+      CGO_LDFLAGS: -mmacosx-version-min=12.0
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    cmds:
+      - go build {{.GO_FLAGS}} -ldflags "{{.LD_FLAGS}}" -o "{{.OUTPUT}}" .
+
+  darwin:package:
+    summary: Universal (Intel + Apple Silicon) .app
+    vars:
+      APP: '{{.BIN_DIR}}/{{.APP_NAME}}.app'
+    cmds:
+      - task: darwin:build
+        vars: { ARCH: amd64, OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}-darwin-amd64' }
+      - task: darwin:build
+        vars: { ARCH: arm64, OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}-darwin-arm64' }
+      - rm -rf "{{.APP}}"
+      - mkdir -p "{{.APP}}/Contents/MacOS" "{{.APP}}/Contents/Resources"
+      - lipo -create -output "{{.APP}}/Contents/MacOS/{{.APP_NAME}}" "{{.BIN_DIR}}/{{.APP_NAME}}-darwin-amd64" "{{.BIN_DIR}}/{{.APP_NAME}}-darwin-arm64"
+      - rm "{{.BIN_DIR}}/{{.APP_NAME}}-darwin-amd64" "{{.BIN_DIR}}/{{.APP_NAME}}-darwin-arm64"
+      - cp build/darwin/icons.icns "{{.APP}}/Contents/Resources/"
+      - cp build/darwin/Info.plist "{{.APP}}/Contents/"
+      - codesign --force --deep --sign - "{{.APP}}"
+
+  linux:build:
+    deps: [common:frontend]
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+      OUTPUT: '{{.OUTPUT | default (printf "%s/%s" .BIN_DIR .OUT_NAME)}}'
+    env:
+      GOOS: linux
+      GOARCH: '{{.ARCH}}'
+      CGO_ENABLED: '1'
+    cmds:
+      - go build {{.GO_FLAGS}} -ldflags "{{.LD_FLAGS}}" -o "{{.OUTPUT}}" .
+
+  linux:package:
+    vars:
+      ARCH: '{{.ARCH | default ARCH}}'
+    cmds:
+      - task: linux:build
+        vars: { ARCH: '{{.ARCH}}' }
+      - bash scripts/package-linux.sh "{{.VERSION}}" "{{.ARCH}}"

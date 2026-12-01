@@ -1,0 +1,34 @@
+version: '3'
+
+tasks:
+  deps:
+    run: once
+    dir: frontend
+    sources: [package.json, package-lock.json]
+    generates: [node_modules/.package-lock.json]
+    cmds:
+      - npm install
+
+  bindings:
+    run: once
+    cmds:
+      # Phones call Go by method name, so keep -names.
+      - wails3 generate bindings -clean=true -ts -i -names
+
+  # Don't add sources/generates. Dev and release share dist, so a release
+  # could end up with the dev UI.
+  frontend:
+    run: once
+    deps: [deps, bindings]
+    dir: frontend
+    status:
+      - test "{{.DEV}}" = "true"
+      - test -f dist/index.html
+    cmds:
+      - npm run {{if eq .DEV "true"}}build:dev{{else}}build{{end}} -q
+
+  dev:frontend:
+    deps: [deps]
+    dir: frontend
+    cmds:
+      - npm run dev -- --port {{.VITE_PORT}} --strictPort

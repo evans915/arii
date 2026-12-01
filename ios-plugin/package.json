@@ -1,0 +1,12 @@
+{
+  "name": "arii-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "iOS bridge between arii's web UI and its Go core (Arii.xcframework, built by scripts/build-ios.sh). The Android counterpart is android/app/src/main/java/app/arii/AriiPlugin.java.",
+  "license": "MIT",
+  "capacitor": {
+    "ios": {
+      "src": "Sources"
+    }
+  }
+}

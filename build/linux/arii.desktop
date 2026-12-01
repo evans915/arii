@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=arii
+GenericName=Dice Roller
+Comment=Actually, Random Is Impossible. Hybrid-entropy tabletop dice roller.
+Exec=arii %u
+Icon=arii
+MimeType=x-scheme-handler/arii;
+Terminal=false
+Categories=Game;BoardGame;Utility;
+Keywords=dice;d20;dnd;rpg;tabletop;random;
+StartupWMClass=arii

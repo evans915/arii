@@ -1,0 +1,71 @@
+name: Apple builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to build
+        type: choice
+        options: [both, mac, iphone]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-builds
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27"
+  NODE_VERSION: "22"
+  WAILS_VERSION: "v3.1.0"
+
+jobs:
+  mac:
+    if: inputs.app != 'iphone'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Go tests
+        run: go vet ./internal/... ./mobile/... && go test -race -count=1 ./internal/... ./mobile/...
+      - name: Build the app
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+          make darwin
+      - name: Check the app
+        run: |
+          lipo build/bin/arii.app/Contents/MacOS/arii -verify_arch x86_64 arm64
+          plutil -lint build/bin/arii.app/Contents/Info.plist
+          codesign --verify --deep --strict --verbose=2 build/bin/arii.app
+
+  iphone:
+    if: inputs.app != 'mac'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build the Go code and UI
+        run: bash scripts/build-ios.sh --no-open
+      - name: Build for the simulator
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ios" \
+            CODE_SIGNING_ALLOWED=NO
