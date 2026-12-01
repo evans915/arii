@@ -1,5 +1,7 @@
 # arii
 
+<img width="1295" height="851" alt="arii" src="https://github.com/user-attachments/assets/c0aee3b9-517d-465c-85ec-798016f999c7" />
+
 **Actually, Random Is Impossible.**
 
 arii is a dice roller for D&D that takes randomness far too seriously.
