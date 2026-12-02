@@ -63,6 +63,21 @@ You do not need a relay to roll alone or play on a local network. To play online
 
 If private vulnerability reporting is available on GitHub, use it to report security problems. Do not put the details in a public issue.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+SignPath Foundation has not approved arii yet. Until it does, the Windows files are not signed.
+
+- Committers and reviewers: [evans915](https://github.com/evans915)
+- Approvers: [evans915](https://github.com/evans915)
+
+GitHub Actions builds each release from the tagged source code. The approver must approve each signing request, and signs only files from that build.
+
+### Privacy
+
+arii does not collect personal information or send it to the developer. arii connects to the public drand service, as described in [How a roll works](#how-a-roll-works). It connects to other systems only when you use them, such as a relay or another player's session. Read [Privacy and security](docs/guide/README.md#privacy-and-security) for the details.
+
 ## License
 
 arii uses the [MIT License](LICENSE). The licenses for the software that arii includes are in [licenses.txt](frontend/public/licenses.txt). To see them in arii, click the version number and click **Licenses**.

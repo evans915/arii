@@ -202,4 +202,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: upload/*
+          body: |
+            arii is a dice roller for D&D. Each player's own device makes their rolls with secure random numbers and the public drand beacon.
+
+            [Install instructions](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/docs/guide/README.md#install-arii) · [Code signing policy](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#code-signing-policy)
           generate_release_notes: true

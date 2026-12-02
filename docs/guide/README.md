@@ -1,6 +1,7 @@
 # arii player guide
 
 - [Install arii](#install-arii)
+- [Uninstall arii](#uninstall-arii)
 - [Make a roll](#make-a-roll)
 - [Roll rules](#roll-rules)
 - [Presets](#presets)
@@ -93,6 +94,28 @@ You can play with people who use arii on other systems. If you host on a phone, 
 ### iOS 15 or newer
 
 [Build the iOS app](../development/README.md#ios). You need a Mac.
+
+### Uninstall arii
+
+| System | Steps |
+|---|---|
+| Windows | Open **Settings**, click **Apps**, and click **Installed apps**. Find **arii** and click **Uninstall**. |
+| macOS | Move **arii** from **Applications** to the Trash. |
+| Ubuntu or Debian | Run `sudo apt remove arii`. |
+| Other Linux | Delete the files that you copied. |
+| Android and iOS | Uninstall the app as usual. This also deletes its data. |
+
+On Windows, the uninstaller removes your presets and name. It also stops Windows from opening invite links in arii. If you used an `.exe` file without the installer, delete it.
+
+On computers, arii keeps relay settings and the information it needs to rejoin a session in other folders. To delete them, delete these folders:
+
+| System | Folders |
+|---|---|
+| Windows | `%APPDATA%\arii` and `%LOCALAPPDATA%\arii` |
+| macOS | `~/Library/Application Support/arii` and `~/Library/Caches/arii` |
+| Linux | `~/.config/arii` and `~/.cache/arii` |
+
+On macOS and Linux, your presets and name can stay in the system's web storage.
 
 ## Make a roll
 
